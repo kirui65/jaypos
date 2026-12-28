@@ -93,7 +93,16 @@ if (import.meta.env.DEV && window.location.pathname === "/design") {
   if (import.meta.env.DEV) reportWebVitals();
   if (window.location.pathname === "/") scheduleLoginShader();
   void fetch(`${API_URL}/api/brand`)
-    .then(async (response) => response.ok ? response.json() as Promise<{ brandName?: string; logoUrl?: string | null }> : undefined)
+    .then(async (response) => {
+      if (response.status === 503) {
+        form.remove();
+        const title = document.getElementById("login-title");
+        if (title) title.textContent = "Shop temporarily unavailable";
+        if (subtitle) subtitle.textContent = "Refresh this page in a few minutes to try again.";
+      }
+      if (!response.ok) return undefined;
+      return response.json() as Promise<{ brandName?: string; logoUrl?: string | null }>;
+    })
     .then((brand) => {
       if (!brand) return;
       const name = brand.brandName || "Eminent Jay";

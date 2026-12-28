@@ -21,6 +21,7 @@ import {
 import { parsePermissionRemovals } from "./permissions.js";
 import { businessData, businessWhere, shopData, shopWhere } from "../tenant-scope.js";
 import { configuredShopId } from "../shop-settings.js";
+import { shopEndpoint } from "../shop-availability.js";
 
 const sessionLifetimeMs = 8 * 60 * 60 * 1000;
 const loginInput = z.object({
@@ -130,7 +131,7 @@ function safeUser(user: {
 }
 
 export const authRouter = Router();
-authRouter.post("/login", async (request, response) => {
+authRouter.post("/login", shopEndpoint(async (request, response) => {
   const parsed = loginInput.safeParse(request.body);
   if (!parsed.success) return response.status(400).json({ error: "Invalid login details" });
   const identifier = parsed.data.identifier.toLowerCase();
@@ -220,9 +221,9 @@ authRouter.post("/login", async (request, response) => {
   ]);
   setSessionCookie(response, token, sessionLifetimeMs);
   return response.json({ user: safeUser(user), expiresAt });
-});
+}));
 
-authRouter.get("/me", async (request: AuthenticatedRequest, response) => {
+authRouter.get("/me", shopEndpoint(async (request: AuthenticatedRequest, response) => {
   const token = sessionTokenFromRequest(request);
   if (!token) return response.json({ user: null });
   const session = await prisma.authSession.findUnique({
@@ -234,7 +235,7 @@ authRouter.get("/me", async (request: AuthenticatedRequest, response) => {
     return response.json({ user: null });
   }
   return response.json({ user: safeUser(session.user) });
-});
+}));
 authRouter.use(requireAuth);
 authRouter.post("/logout", async (request: AuthenticatedRequest, response) => {
   if (request.sessionId && request.authUser)

@@ -1,6 +1,12 @@
 # Project Progress
 
-Last updated: 2026-11-27
+Last updated: 2026-12-28
+
+## Render recovery (2026-12-28)
+
+- The recovery branch builds both apps without migrating or seeding the database. The Render service uses its own build and start settings. Keep the existing shop data intact when reconnecting PostgreSQL.
+- The login page displays a temporary unavailability notice when the shop lookup fails. The production API returns HTTP 503 when the database URL is missing. Check both `/health` for the process and `/api/brand` for the configured shop before switching DNS.
+- All 77 tests passed with isolated PostgreSQL, along with lint, type checking and the production build. Chromium confirmed the login form works with a configured shop and is hidden when the database is missing or offline.
 
 ## POS discount cap and recorded shift close time (2026-11-27)
 

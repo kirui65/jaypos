@@ -15,6 +15,7 @@ import { getPaymentProvider } from "./payments/provider.js";
 import { refundsRouter } from "./refunds/routes.js";
 import { prisma } from "./db.js";
 import { customersRouter } from "./customers/routes.js";
+import { shopEndpoint, shopUnavailable } from "./shop-availability.js";
 
 const healthResponseSchema = z.object({
   status: z.literal("ok"),
@@ -89,11 +90,15 @@ export function createApp() {
   app.get("/health", (_request, response) => {
     response.json(healthResponseSchema.parse({ status: "ok", service: "retail-pos-api" }));
   });
-  app.get("/api/brand", async (_request, response) => {
+  if (process.env.NODE_ENV === "production" && !process.env.DATABASE_URL?.trim()) {
+    app.use("/api", (_request, response) => shopUnavailable(response));
+  }
+  app.get("/api/brand", shopEndpoint(async (_request, response) => {
     const publicShopSlug = process.env.PUBLIC_SHOP_SLUG;
     const shop = publicShopSlug
       ? await prisma.shop.findUnique({ where: { slug: publicShopSlug }, select: { settingsJson: true } })
       : null;
+    if (publicShopSlug && !shop) return shopUnavailable(response);
     const settings = shop?.settingsJson && typeof shop.settingsJson === "object" && !Array.isArray(shop.settingsJson)
       ? shop.settingsJson as Record<string, unknown>
       : {};
@@ -103,7 +108,7 @@ export function createApp() {
       brandName: savedBrandName && savedBrandName !== "Shop" ? savedBrandName : "Eminent Jay",
       logoUrl: typeof settings.logo_url === "string" ? settings.logo_url : null,
     });
-  });
+  }));
   app.use("/api/auth", authRouter);
   const paymentProvider = getPaymentProvider();
   app.use("/api/payments/lipwa/callback", createLipwaCallbackRouter(paymentProvider));
